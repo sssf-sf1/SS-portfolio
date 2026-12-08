@@ -24,10 +24,11 @@ if (menuButton && mobileMenu) {
   });
 }
 
+// --- Эффект размытия (теперь работает и на телефонах) ---
 const revealArea = document.querySelector("[data-reveal-area]");
 let revealTimer;
 
-if (revealArea && window.matchMedia("(hover: hover)").matches) {
+if (revealArea) {
   let targetX = revealArea.clientWidth / 2;
   let targetY = revealArea.clientHeight / 2;
   let currentX = targetX;
@@ -61,10 +62,11 @@ if (revealArea && window.matchMedia("(hover: hover)").matches) {
     }
   };
 
-  const updateReveal = (event) => {
+  // Функция обновления координат (общая для мыши и пальца)
+  const updateReveal = (clientX, clientY) => {
     const bounds = revealArea.getBoundingClientRect();
-    targetX = event.clientX - bounds.left;
-    targetY = event.clientY - bounds.top;
+    targetX = clientX - bounds.left;
+    targetY = clientY - bounds.top;
 
     revealArea.classList.add("is-revealing");
 
@@ -78,8 +80,33 @@ if (revealArea && window.matchMedia("(hover: hover)").matches) {
     }
   };
 
-  revealArea.addEventListener("pointermove", updateReveal);
+  // 1. Для компьютеров (мышь)
+  revealArea.addEventListener("pointermove", (event) => {
+    // Если это касание, не обрабатываем здесь (чтобы не дублировать)
+    if (event.pointerType === "touch") return;
+    updateReveal(event.clientX, event.clientY);
+  });
+
   revealArea.addEventListener("pointerleave", () => {
+    window.clearTimeout(revealTimer);
+    revealTimer = window.setTimeout(() => {
+      revealArea.classList.remove("is-revealing");
+    }, 3600);
+  });
+
+  // 2. Для телефонов и планшетов (палец)
+  revealArea.addEventListener("touchmove", (event) => {
+    // Берем первый палец
+    const touch = event.touches[0];
+    if (touch) {
+      // Отключаем скролл страницы, пока водим пальцем по фото
+      // (если хотите, чтобы страница скроллилась, закомментируйте строку ниже)
+      event.preventDefault(); 
+      updateReveal(touch.clientX, touch.clientY);
+    }
+  }, { passive: false }); // passive: false нужен, чтобы работал preventDefault
+
+  revealArea.addEventListener("touchend", () => {
     window.clearTimeout(revealTimer);
     revealTimer = window.setTimeout(() => {
       revealArea.classList.remove("is-revealing");
@@ -87,6 +114,7 @@ if (revealArea && window.matchMedia("(hover: hover)").matches) {
   });
 }
 
+// --- Плавная прокрутка к якорям ---
 document.querySelectorAll('a[href^="#"]').forEach((link) => {
   link.addEventListener("click", (event) => {
     const targetId = link.getAttribute("href");
