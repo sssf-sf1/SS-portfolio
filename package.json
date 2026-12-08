@@ -1,0 +1,12 @@
+{
+  "name": "sofia-portfolio",
+  "version": "1.0.0",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0",
+    "better-sqlite3": "^11.0.0",
+    "multer": "^1.4.5-lts.1"
+  }
+}
